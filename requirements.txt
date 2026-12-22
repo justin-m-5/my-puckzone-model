@@ -1,6 +1,12 @@
 # requirements.txt
+#
+# Pinned to the versions the live models were trained with: GitHub Actions
+# installs fresh, and unpickling with a newer scikit-learn gave different
+# predictions. Bump these together with a retrain + promote.
 
-supabase
-python-dotenv
-pandas
-scikit-learn
+supabase==2.31.0
+python-dotenv==1.2.2
+pandas==3.0.3
+numpy==2.4.6
+scipy==1.17.1
+scikit-learn==1.9.0
