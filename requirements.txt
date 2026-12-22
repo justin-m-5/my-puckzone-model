@@ -1,12 +1,15 @@
 # requirements.txt
 #
-# Pinned to the versions the live models were trained with: GitHub Actions
-# installs fresh, and unpickling with a newer scikit-learn gave different
-# predictions. Bump these together with a retrain + promote.
+# Pinned so GitHub Actions matches the laptop: unpickling with a different
+# scikit-learn gave different predictions (1.10), and xg_model.pkl doesn't load
+# at all on scikit-learn >= 1.10 (tree format change). Move scikit-learn only
+# together with retraining every model, xg included (offseason; ingest pins its
+# own copy in ops/constraints.txt). The other pins were bumped after checking
+# that all three models give bit-identical outputs on the newer versions.
 
-supabase==2.31.0
-python-dotenv==1.2.2
-pandas==3.0.3
-numpy==2.4.6
-scipy==1.17.1
+supabase==2.34.3
+python-dotenv==1.2.4
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
 scikit-learn==1.9.0
