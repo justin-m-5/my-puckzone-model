@@ -12,6 +12,11 @@ name: Predict slate
 # The repo is public, so these logs are public: they show predictions (public
 # on the site anyway) and the Odds API credit count, never the secrets.
 
+# "Predict game <id>" for the admin page's single-game re-runs: the app finds
+# its run by this title to show progress. Keep it in sync with
+# runTitleForGame in the app's dal/providers/github.ts.
+run-name: ${{ inputs.game_ids && format('Predict game {0}', inputs.game_ids) || 'Predict slate' }}
+
 on:
   schedule:
     - cron: '15 15 * * *'   # 11:15 EDT
