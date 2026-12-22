@@ -311,6 +311,9 @@ def persist_prediction(prediction_inputs, result, market_odds=None):
             "score_model_name": result["score_model_name"],
         },
     )
+    # The column default only fires on insert; a re-run should show when it ran
+    # (the app's admin page waits for this to move to know a re-run finished).
+    record["predicted_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     if market_odds:
         # Left out when there are no lines, so a re-run keeps the ones saved earlier.
         record["market_odds"] = market_odds

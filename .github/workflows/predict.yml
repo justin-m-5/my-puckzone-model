@@ -35,9 +35,12 @@ on:
 permissions:
   contents: read
 
-# One prediction run at a time; a second request waits instead of racing.
+# Runs for the same games queue instead of racing. Keyed on the game ids
+# because GitHub keeps only one pending run per group: with a single group, a
+# third request would silently cancel the second (e.g. two quick admin-page
+# goalie fixes for different games).
 concurrency:
-  group: predict
+  group: predict-${{ inputs.game_ids || 'slate' }}
   cancel-in-progress: false
 
 jobs:
