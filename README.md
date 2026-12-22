@@ -230,6 +230,27 @@ makes stored xG inconsistent.
 Mondays at 10:15am: materialize → train both → report, logged to
 `~/Library/Logs/puckzone-retrain.log`. It never promotes.
 
+## Daily predictions (automatic)
+
+`.github/workflows/predict.yml` publishes the day's slate at **11:15am Eastern**
+with `scripts.predict.slate --auto`: no prompts, auto goalies (or ones set on
+the app's admin page via `public.goalie_overrides`), betting lines fetched once
+per game, then player projections. It pulls the live models from Supabase
+Storage, so promote (which pushes) before expecting new models there.
+
+Games that already have a prediction are skipped, so publishing by hand in the
+morning isn't overwritten. Re-run from the Actions tab (Run workflow) with game
+ids to redo specific games, e.g. after a goalie change; re-runs reuse the saved
+lines and spend no Odds API credits.
+
+Repo secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `THE_ODDS_API_KEY`.
+
+```bash
+PYTHONPATH=. python3 -m scripts.predict.slate                 # by hand, with goalie prompts
+PYTHONPATH=. python3 -m scripts.predict.slate --auto          # what the workflow runs
+PYTHONPATH=. python3 -m scripts.predict.slate --auto --game-id 2026020599
+```
+
 ## Run a prediction
 
 ```bash

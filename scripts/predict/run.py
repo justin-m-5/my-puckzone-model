@@ -30,7 +30,7 @@ from scripts.predict.writer import build_prediction_record, write_game_predictio
 
 REGULAR_SEASON_GAME_TYPE = 2
 PLAYOFF_GAME_TYPE = 3
-GAME_SELECT_FIELDS = "id,date,game_type,home_team_id,away_team_id"
+GAME_SELECT_FIELDS = "id,date,game_type,home_team_id,away_team_id,game_state"
 TEAM_BY_ID = {
     team_id: {"name": team_name, "abbr": abbr}
     for abbr, (team_id, team_name) in TEAMS.items()

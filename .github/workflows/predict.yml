@@ -1,0 +1,98 @@
+name: Predict slate
+
+# Publishes the day's predictions with no prompts (scripts.predict.slate --auto):
+# auto or admin-page goalies, betting lines once per game, player projections.
+#
+# - Scheduled: 11:15am Eastern. GitHub cron is UTC only, so both offsets are
+#   listed and the gate step keeps the one that matches today's DST.
+#   Games that already have a prediction are left alone.
+# - Manual / app: workflow_dispatch with optional date, game ids and redo.
+#
+# Needs repo secrets SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, THE_ODDS_API_KEY.
+# The repo is public, so these logs are public: they show predictions (public
+# on the site anyway) and the Odds API credit count, never the secrets.
+
+on:
+  schedule:
+    - cron: '15 15 * * *'   # 11:15 EDT
+    - cron: '15 16 * * *'   # 11:15 EST
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Slate date YYYY-MM-DD (blank = today, Eastern)'
+        required: false
+        default: ''
+      game_ids:
+        description: 'Only these game ids, space or comma separated (re-predicts them)'
+        required: false
+        default: ''
+      redo:
+        description: 'Re-predict games that already have a prediction'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+# One prediction run at a time; a second request waits instead of racing.
+concurrency:
+  group: predict
+  cancel-in-progress: false
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/New_York
+      PYTHONPATH: .
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      THE_ODDS_API_KEY: ${{ secrets.THE_ODDS_API_KEY }}
+    steps:
+      - name: Gate on Eastern time
+        id: gate
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          zone=$(date +%Z)
+          run=true
+          if [ "$SCHEDULE" = "15 15 * * *" ] && [ "$zone" != "EDT" ]; then run=false; fi
+          if [ "$SCHEDULE" = "15 16 * * *" ] && [ "$zone" != "EST" ]; then run=false; fi
+          echo "schedule='$SCHEDULE' zone=$zone run=$run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Pull live models from Supabase Storage
+        if: steps.gate.outputs.run == 'true'
+        run: python -m scripts.artifacts.sync pull
+
+      - name: Predict and publish
+        if: steps.gate.outputs.run == 'true'
+        env:
+          INPUT_DATE: ${{ inputs.date }}
+          INPUT_GAME_IDS: ${{ inputs.game_ids }}
+          INPUT_REDO: ${{ inputs.redo }}
+        run: |
+          args=(--auto)
+          if [ -n "$INPUT_DATE" ]; then args+=(--date "$INPUT_DATE"); fi
+          for id in ${INPUT_GAME_IDS//,/ }; do
+            [[ "$id" =~ ^[0-9]+$ ]] || { echo "bad game id: $id"; exit 1; }
+            args+=(--game-id "$id")
+          done
+          if [ "$INPUT_REDO" = "true" ]; then args+=(--redo); fi
+          echo "python -m scripts.predict.slate ${args[*]}"
+          python -m scripts.predict.slate "${args[@]}"
